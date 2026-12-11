@@ -1,0 +1,29 @@
+name: Verify PipeWire buffer regression
+on:
+  push:
+    branches: ['verify/wayland-pipewire-buffers']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-26.04]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          if [ "${{ matrix.os }}" = ubuntu-22.04 ]; then sudo apt-get remove -y libunwind-14-dev || true; fi
+          sudo apt-get install -y libudev-dev build-essential libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev libxkbcommon-dev
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Verify buffer negotiation regression tests
+        run: |
+          cargo test --locked -p pulsar-core pipeline_desc_ends_in_a_handoff_sink
+          cargo test --locked -p pulsar-core wayland_pipeline_allows_smaller_pipewire_buffer_pools
+      - name: Full core test suite
+        run: cargo test --locked -p pulsar-core
